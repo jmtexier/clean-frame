@@ -27,7 +27,7 @@ Guide: docs/agent-tv-setup-guide.md
 - [x] TV restart after interrupted debug launch; no leftover sdb debug process
 - [x] Personal defaults: app/defaults.js (first-run only: Forest mist, hourly rotation, Clear tint, hide controls 20 s, idle 70%, app order) from tmp/sc12.png; harness sets {}; 634 checks pass; verified in preview. Not yet installed on TV (no effect on existing saved prefs anyway).
 - [x] Committed 2026-12-20 (4 semantic commits + TODO/package-lock). Owner always pushes himself — never push.
-- [x] Full mains restart test 2026-12-20: Power -> Art Mode; Home -> Samsung Home; Home -> CF (startup still CF). Expected Power from Art Mode -> CF directly (verified earlier from standby); confirm Power x2 after next mains cut
+- [x] Full mains restart test 2026-12-20: Power -> Art Mode; Home -> Samsung Home; Home -> CF (startup still CF). Expected Power from Art Mode -> CF directly (verified earlier from standby); Power x2 after mains cut -> CF confirmed by owner
 - [ ] 2nd Frame later: needs its own DUID added to a distributor cert (regenerate with both DUIDs, same author cert), own Developer Mode/IP; native Home helper must be re-checked for that model/firmware (do not reuse original.json).
 - [x] TV privacy: Viewing Information Services + Interest-Based Ads off. Voice: no built-in mic on LS03F (far-field N/A per spec sheet), no Voice Wake-up/Voice Recognition setting; only remote push-to-talk mic, consent never given — don't press the mic button; optionally block Samsung voice/Bixby domains in Pi-hole
 - [x] Stage 1: record model, firmware, TV IP, Mac IP (private record in .local/)
@@ -37,5 +37,5 @@ Guide: docs/agent-tv-setup-guide.md
 - [x] Stage 5 (0.9.0 installed + launched 2026-12-20; visual check pending): .local/signing.json, build, sign, install CleanFrame
 - [x] Stage 6 (shortcuts edited, Stremio removed, Spotify added): test shortcuts + route back to Samsung Home
 - [x] Stage 7 prep: route open, inspection OK, helper adapted (.local/native-home), original.json saved, recovery copy ~/CleanFrame-recovery (query tested)
-- [~] Stage 8: APPLIED 2026-12-20 (Home op + home_appid = vsSN2WrznA.CleanFrame); Home from apps+Samsung screens OK; Power from Art Mode → CF OK; Home from Art Mode → Samsung Home first (2 presses, known PR #36); full mains restart test pending native Home + autostart, only if compatible; needs explicit approval
+- [x] Stage 8: APPLIED 2026-12-20 (Home op + home_appid = vsSN2WrznA.CleanFrame); Home from apps+Samsung screens OK; Power from Art Mode → CF OK; Home from Art Mode → Samsung Home first (2 presses, known PR #36); full mains restart test pending native Home + autostart, only if compatible; needs explicit approval
 - [ ] Pi-hole on TV network (after all apps are installed); manual DNS on TV
