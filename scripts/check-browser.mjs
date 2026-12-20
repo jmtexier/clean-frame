@@ -75,6 +75,7 @@ function installHarness({ seed, legacy, mock, catalog, minuteMs, catalogFailure,
   if (initiallyHidden) window.__setHidden(true);
   if (rejectDecode) HTMLImageElement.prototype.decode = function () { return Promise.reject(new DOMException('Synthetic decode rejection')); };
   if (noFontAPI) Object.defineProperty(document, 'fonts', { configurable: true, value: undefined });
+  window.CleanFrameHomeControls = ['art', 'apps', 'settings', 'inputs'];
   if (!mock) return;
   window.__tv = { catalog, catalogFailure: !!catalogFailure, launchFailure: false, holdCatalog: false, pending: [], calls: [], catalogCalls: 0 };
   window.tizen = {
@@ -312,11 +313,13 @@ try {
     await current.evaluate(() => window.__setHidden(false)); await ready();
     check('Visible retry restores a complete wallpaper without a preference write', same(await stored(), before) && await current.evaluate(() => document.getElementById('photo').naturalWidth > 0));
   });
-  await run('Visibility return preserves an unapplied wallpaper preview', async () => {
+  await run('Visibility return closes panels and focuses the last app', async () => {
     await page(); await wallpaper(); await nav('down'); await wallpaperSettled(walls[1].id);
-    const before = await wallpaperBundle(), saved = await wallpaperSaved();
+    const saved = await wallpaperSaved();
     await current.evaluate(() => { window.__setHidden(true); window.__setHidden(false); });
-    check('Returning retains the preview and saved choice', same(await wallpaperBundle(), before) && same(await wallpaperSaved(), saved) && (await state()).wallpaperPicker.candidate === walls[1].id);
+    const after = await state(), kept = await wallpaperSaved();
+    check('Returning discards the unapplied preview, keeps the saved choice and shows Home on the last app',
+      after.view === 'home' && kept.stored === saved.stored && same(kept.committed, saved.committed) && after.selected === after.committed.lastApp && (await call('where')).focusAction === 'home.app.' + after.committed.lastApp);
   });
   await run('Chromium 85 layout without inset shorthand', async () => {
     await page({}, p => p.route('**/style.css', async route => {
@@ -412,7 +415,7 @@ try {
         const name = row.querySelector('.settings-group-name').getBoundingClientRect();
         const value = row.querySelector('.settings-group-value').getBoundingClientRect();
         const prev = row.querySelector('[data-i="-1"]').getBoundingClientRect(), next = row.querySelector('[data-i="1"]').getBoundingClientRect();
-        return rows.length === 14 && list.right < preview.left && preview.right <= innerWidth && list.bottom < innerHeight
+        return rows.length === 15 && list.right < preview.left && preview.right <= innerWidth && list.bottom < innerHeight
           && rows.every(el => el.querySelector('.settings-group-name').getBoundingClientRect().right < el.querySelector('.setting-value').getBoundingClientRect().left)
           && name.right < prev.left && Math.abs(prev.right - value.left) < 1 && Math.abs(next.left - value.right) < 1
           && document.querySelector('.settings-head').getBoundingClientRect().bottom < preview.top;
@@ -575,8 +578,10 @@ try {
     await current.waitForFunction(() => [...document.querySelectorAll('.section-inputs .setting-choice')].some(e => /HDMI 1.*Active/.test(e.textContent)));
     check('Returning from viewer refreshes the Active port', await current.locator('[data-action="input.1"]').innerText().then(text => text.includes('Active')));
     await current.evaluate(() => { __tv.currentInput = 3; Object.defineProperty(document, 'hidden', { configurable: true, value: false }); document.dispatchEvent(new Event('visibilitychange')); });
-    await current.waitForFunction(() => document.querySelector('[data-action="input.3"]').textContent.includes('Active'));
-    check('Visibility return refreshes an externally changed input', !(await current.locator('[data-action="input.1"]').innerText()).includes('Active'));
+    check('Visibility return closes the chooser and shows Home', (await state()).view === 'home');
+    await group('samsung'); await act('samsung.inputs');
+    await current.waitForFunction(() => { const e = document.querySelector('[data-action="input.3"]'); return e && e.textContent.includes('Active'); });
+    check('Reopened chooser shows an externally changed input', !(await current.locator('[data-action="input.1"]').innerText()).includes('Active'));
     await current.evaluate(() => { __tv.sourceFailure = true; __tv.calls = []; });
     await act('input.2'); await current.waitForFunction(() => ShoreQA.state().view === 'message');
     check('Failed input selection displays an error and keeps viewer closed', (await current.locator('#stage').innerText()).includes('could not') && await current.evaluate(() => __tv.calls.length === 1));
@@ -812,7 +817,7 @@ try {
     const changed = await state();
     check('Adjust layout, name and controls without leaving Settings', changed.view === 'settings' && changed.layout === 'horizon' && changed.title === 'above' && changed.controls === 'text'
       && (await stored()).look.title === 'above' && await current.locator('.at-settings.l-horizon.title-above.u-text #horizonName').isVisible());
-    await nav('down', 'right'); await ready();
+    await nav('down', 'down', 'right'); await ready();
     check('A font adjustment updates the displayed preview', (await state()).shown.font === (await state()).fonts.available[1] && (await state()).view === 'settings');
     await nav('down', 'right', 'down', 'down', 'down', 'down', 'right', 'down', 'right', 'down', 'right', 'down', 'left');
     const idle = await state();
@@ -836,7 +841,7 @@ try {
   await run('Settings inline wallpaper and failed writes', async () => {
     await page(); await scene('settings');
     const before = await settingsSnapshot();
-    await nav(...Array(7).fill('down'), 'right', 'right', 'right'); await ready();
+    await nav(...Array(8).fill('down'), 'right', 'right', 'right'); await ready();
     check('Rapid steps load and save only the last wallpaper', (await state()).shown.wall === walls[3].id && (await state()).writes === before.writes + 1
       && await current.evaluate(ids => !performance.getEntriesByType('resource').some(e => ids.some(id => e.name.endsWith('/' + id + '.jpg'))), [walls[1].id, walls[2].id]));
     await nav('ok', 'down', 'back'); await ready();
@@ -846,13 +851,13 @@ try {
     await scene('settings');
     await current.locator('.is-current .setting-step[data-i="-1"]').click(); await ready();
     check('Pointer step changes wallpaper in place', (await state()).view === 'settings' && (await stored()).wall === walls[2].id);
-    await nav(...Array(7).fill('up')); await current.evaluate(() => { __failWrites = true; });
+    await nav(...Array(8).fill('up')); await current.evaluate(() => { __failWrites = true; });
     await nav('right');
     check('Failed inline adjustment keeps the saved layout and offers retry', (await stored()).layout === 'dock' && (await state()).layout === 'dock' && /try again/i.test(await current.locator('.settings-help').innerText()));
     await current.evaluate(() => { __failWrites = false; }); await nav('ok');
     check('OK retries the failed adjustment in place', (await state()).view === 'settings' && (await stored()).layout === 'horizon');
-    await nav(...Array(5).fill('down'), 'right');
-    check('Flat backgrounds retain unavailable controls in place', (await state()).bg === 'light' && await current.locator('.settings-group').count() === 14
+    await nav(...Array(6).fill('down'), 'right');
+    check('Flat backgrounds retain unavailable controls in place', (await state()).bg === 'light' && await current.locator('.settings-group').count() === 15
       && await current.locator('.settings-group:disabled').evaluateAll(els => els.map(e => e.dataset.id).join(',') === 'apps,material,wall,rotation,border,idle,brightness'));
   });
   await run('Settings fixed positions, disabled rows and header actions', async () => {
@@ -869,7 +874,7 @@ try {
       for (const layout of ['list', 'dock', 'horizon']) {
         for (const patch of [{ bg: 'light', idle: 'off', frame: 'off' }, { bg: 'photo', frame: 'wide', idle: '60' }]) {
           await look({ layout, ...patch });
-          check('Rows and preview stay fixed ' + [width,layout,patch.bg].join('/'), initial.length === 14 && same(await positions(), initial) && same(await previewFrame(), frame) && (await call('where')).focusCount === 1);
+          check('Rows and preview stay fixed ' + [width,layout,patch.bg].join('/'), initial.length === 15 && same(await positions(), initial) && same(await previewFrame(), frame) && (await call('where')).focusCount === 1);
         }
       }
       await nav('ok');
@@ -1380,7 +1385,7 @@ try {
     const focus = (await state()).focusAction; await current.keyboard.press('ArrowDown');
     check('Warm return restores remote focus', (await state()).focusAction !== focus && (await call('where')).focusCount === 1);
     const clock = await current.locator('#caption .clock').textContent();
-    check('Live 12-hour clock has no AM/PM', /^\s*\d{1,2}:\d{2}\s*$/.test(clock), clock);
+    check('Live clock shows a short date and 24-hour time without AM/PM', /^\s*[A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2} [0-2]\d:[0-5]\d\s*$/.test(clock), clock);
   });
   await run('Open rotation and browser fallback', async () => {
     await page({ seed: baseline({ mode: 'open' }) }); check('Open mode advances at cold start', (await state()).wallpaper === walls[1].id);

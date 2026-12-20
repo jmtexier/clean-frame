@@ -9,11 +9,11 @@
 - From a favourite, Down opens Inputs in Dock and Horizon. Left opens Inputs in List. Back returns to the same favourite.
 - Back from a favourite opens a choice to stay or open Samsung Home.
 - A panel keeps focus within its own controls. Back closes one panel at a time.
-- Returning to the running launcher keeps the selected app or panel item. There is no auto-return timer. Held OK and Back keys act once until the key is released.
+- Returning to the running launcher from another app closes any open panel as Back would (unapplied previews are discarded, completed changes kept) and focuses the last app opened from CleanFrame. There is no auto-return timer. Held OK and Back keys act once until the key is released.
 
 ## Settings and appearance
 
-Settings shows all 14 adjustments in two fixed groups beside a live preview. The upper rows control Home layout, text and focus. The lower rows control artwork, frame and idle behaviour. Up and Down skip unavailable rows. Their positions and saved values stay the same. Left and Right cycle the focused value and save the change once its assets are ready. With a pointer, click the chevrons beside the active value.
+Settings shows all 15 adjustments in two fixed groups beside a live preview. The upper rows control Home layout, date and time, text and focus. The lower rows control artwork, frame and idle behaviour. Up and Down skip unavailable rows. Their positions and saved values stay the same. Left and Right cycle the focused value and save the change once its assets are ready. With a pointer, click the chevrons beside the active value.
 
 Up from Layout enters the header. Left and Right move between Apps on Home, Samsung and Back to Home. OK activates the focused button. Down returns to Layout. The remote’s Back key closes Settings from any row or header button and keeps completed changes.
 
@@ -30,6 +30,7 @@ The full choice panels contain these settings.
 | Frame and idle | Off, Slim or Wide inset. Paper, Sand or Charcoal frame. Hide controls after 20 seconds, 1 minute or 5 minutes, or leave them visible. Set idle brightness to 55%, 70%, 85% or 100%. |
 | Typography | Manrope, Allo Sharp, Allo Friendly, Geist and Newsreader. Optional private builds can add Neue Montreal, Mori and Pangram Sans. |
 | Focus | Type, Glass or Solid. Soft, Frost or Clear tint material where available. |
+| Date and time | Date and time ("Sun Dec 20 14:44"), Time only, Date only or None. Time uses the 24-hour clock. |
 | Apps on Home | Membership and arrangement editor |
 | Samsung | Samsung Home, TV settings and Inputs |
 

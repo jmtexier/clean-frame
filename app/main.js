@@ -51,14 +51,15 @@
     bg: ['dark', 'light', 'photo'], layout: ['list', 'dock', 'horizon'], apps: ['icons', 'both', 'text'], controls: ['icons', 'both', 'text'],
     focus: ['type', 'glass', 'solid'], material: ['soft', 'frost', 'tint'], title: ['below', 'above'],
     frame: ['off', 'slim', 'wide'], border: ['paper', 'sand', 'charcoal'], idle: ['off', '20', '60', '300'],
-    brightness: ['55', '70', '85', '100']
+    brightness: ['55', '70', '85', '100'], clock: ['datetime', 'time', 'date', 'none']
   };
   fontChoices();
-  var LOOK_NAMES = { bg: 'Background', layout: 'Layout', apps: 'App display', font: 'Typography', controls: 'Home controls', focus: 'Focus', material: 'Material', frame: 'Inset', border: 'Frame colour', idle: 'Hide controls', brightness: 'Idle brightness', title: 'App name', wall: 'Wallpaper', mode: 'Rotation' };
+  var LOOK_NAMES = { bg: 'Background', layout: 'Layout', apps: 'App display', font: 'Typography', controls: 'Home controls', focus: 'Focus', material: 'Material', frame: 'Inset', border: 'Frame colour', idle: 'Hide controls', brightness: 'Idle brightness', clock: 'Date and time', title: 'App name', wall: 'Wallpaper', mode: 'Rotation' };
   var VALUE_NAMES = {
     dark: 'Dark', light: 'Light', photo: 'Photo', list: 'List', dock: 'Dock', horizon: 'Horizon', type: 'Type', glass: 'Glass', solid: 'Solid',
     soft: 'Soft', frost: 'Frost', tint: 'Clear tint', icons: 'Icons', both: 'Icons and text', text: 'Text', below: 'Below', above: 'Above',
-    off: 'Off', slim: 'Slim', wide: 'Wide', paper: 'Paper', sand: 'Sand', charcoal: 'Charcoal', '20': '20 s', '60': '1 min', '300': '5 min'
+    off: 'Off', slim: 'Slim', wide: 'Wide', paper: 'Paper', sand: 'Sand', charcoal: 'Charcoal', '20': '20 s', '60': '1 min', '300': '5 min',
+    datetime: 'Date and time', time: 'Time only', date: 'Date only', none: 'None'
   };
   var UTIL = { art: ['Art Mode', 'art'], apps: ['All apps', 'apps'], inputs: ['Inputs', 'inputs'], settings: ['Settings', 'settings'] };
   var MSG = {
@@ -406,7 +407,7 @@
       bg: pick(modern.bg, LOOK_VALUES.bg, legacyList ? 'dark' : 'photo'), layout: pick(modern.layout, LOOK_VALUES.layout, legacyList ? 'list' : 'dock'),
       frame: pick(modern.frame, LOOK_VALUES.frame, 'off'), border: pick(modern.border, LOOK_VALUES.border, 'paper'),
       title: pick(modern.title, LOOK_VALUES.title, modern.title === 'compact' ? 'above' : 'below'), idle: pick(modern.idle, LOOK_VALUES.idle, 'off'),
-      brightness: pick(modern.brightness, LOOK_VALUES.brightness, '85'),
+      brightness: pick(modern.brightness, LOOK_VALUES.brightness, '85'), clock: pick(modern.clock, LOOK_VALUES.clock, 'datetime'),
       apps: pick(modern.apps, LOOK_VALUES.apps, legacyList ? 'text' : 'both'), controls: pick(modern.controls, LOOK_VALUES.controls, 'both'),
       focus: pick(modern.focus, LOOK_VALUES.focus, legacyList ? 'type' : 'glass'), material: pick(modern.material, LOOK_VALUES.material, 'soft'),
       font: pick(modern.font, LOOK_VALUES.font, 'manrope'), wall: wall(modern.wall || s.wallpaper) ? modern.wall || s.wallpaper : WALLS[0].id,
@@ -571,7 +572,9 @@
   }
 
   /* ---------- Navigation targets ---------- */
-  function utils() { return ['art', 'apps', 'settings', 'inputs']; }
+  // Home controls beside the clock. Art Mode and All apps are hidden on this TV; the browser
+  // checks restore them so their panels stay covered.
+  function utils() { return window.CleanFrameHomeControls || ['settings', 'inputs']; }
   /* prev/next run along the apps; out goes to the controls, inn comes back (or to a per-app action). */
   function axes() {
     var v = S.c.layout === 'list';
@@ -918,6 +921,7 @@
     { key: 'apps', axis: 'apps', group: 'layout' },
     { key: 'title', axis: 'title', group: 'layout' },
     { key: 'controls', axis: 'controls', group: 'layout' },
+    { key: 'clock', axis: 'clock', group: 'clock' },
     { key: 'typography', axis: 'font', group: 'typography' },
     { key: 'focus', axis: 'focus', group: 'focus' },
     { key: 'material', axis: 'material', group: 'focus' },
@@ -1033,7 +1037,7 @@
       this.key(t, z === 'step' ? (i < 0 ? 'left' : 'right') : 'ok');
     }
   };
-  var DETAIL_NAMES = { background: 'Background', layout: 'Layout', frame: 'Frame and idle', typography: 'Typography', focus: 'Focus', rotation: 'Rotation', samsung: 'Samsung', inputs: 'Inputs', device: 'Device type' };
+  var DETAIL_NAMES = { clock: 'Date and time', background: 'Background', layout: 'Layout', frame: 'Frame and idle', typography: 'Typography', focus: 'Focus', rotation: 'Rotation', samsung: 'Samsung', inputs: 'Inputs', device: 'Device type' };
   function choicePrefix(axis) { return axis === 'mode' ? 'rotation.' : 'choice.' + axis + '.'; }
   function choice(axis, value, disabled) {
     return { action: choicePrefix(axis) + value, axis: axis, value: value, disabled: !!disabled,
@@ -1071,6 +1075,7 @@
       { id: 'title', title: 'App name', horizontal: true, items: options('title', LOOK_VALUES.title, !settingEnabled('title')) },
       { id: 'controls', title: 'Home controls', horizontal: true, items: options('controls', ['text', 'icons', 'both']) }
     ];
+    if (t.group === 'clock') return [{ id: 'clock', title: '', items: options('clock', LOOK_VALUES.clock) }];
     if (t.group === 'typography') return [{ id: 'font', title: '', items: options('font', LOOK_VALUES.font) }];
     if (t.group === 'focus') return [
       { id: 'focus', title: 'Focus style', horizontal: true, items: options('focus', LOOK_VALUES.focus) },
@@ -1329,14 +1334,23 @@
     renderAppFocusName(hs);
   }
 
+  var CLOCK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var CLOCK_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // Short menu-bar style: "Sun Dec 20 14:44" in 24-hour time.
   function clockText() {
-    var d = new Date(), h = d.getHours() % 12 || 12, m = d.getMinutes();
-    return h + ':' + (m < 10 ? '0' : '') + m;
+    var d = new Date(), h = d.getHours(), m = d.getMinutes(), show = S.c.clock || 'datetime';
+    var time = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+    var date = CLOCK_DAYS[d.getDay()] + ' ' + CLOCK_MONTHS[d.getMonth()] + ' ' + d.getDate();
+    return show === 'none' ? '' : show === 'time' ? time : show === 'date' ? date : date + ' ' + time;
   }
   function clockHtml() {
-    var text = clockText(), metrics = fontMetrics[homeFont()];
-    if (!metrics || !metrics.digitCell) return text;
-    return text.replace(/[0-9]/g, function (digit) { return '<span class="clock-digit">' + digit + '</span>'; });
+    var text = clockText(), metrics = fontMetrics[homeFont()], cut = (S.c.clock || 'datetime') === 'datetime' ? text.lastIndexOf(' ') : -1;
+    function digits(part) {
+      if (!metrics || !metrics.digitCell) return part;
+      return part.replace(/[0-9]/g, function (digit) { return '<span class="clock-digit">' + digit + '</span>'; });
+    }
+    // A wider gap separates the date from the time; the space keeps the text readable.
+    return cut < 0 ? digits(text) : digits(text.slice(0, cut)) + '<span class="clock-gap"> </span>' + digits(text.slice(cut + 1));
   }
   function renderCaption(t, hs) {
     var html = '<span class="clock">' + clockHtml() + '</span>';
@@ -1454,6 +1468,8 @@
     var m = DOCK_MODES[S.c.apps], vis = Math.max(1, Math.min(5, n)), shelfW = vis * m.pitch - 8, w = shelfW + 32;
     var broad = S.geom === 'broad' && n > 5;
     if (n < 0) { w = 912; shelfW = 880; }
+    // Six full tiles fit without scrolling; widen so both sides keep equal padding.
+    else if (broad && n * m.pitch - 8 <= 1768) { broad = false; vis = n; shelfW = n * m.pitch - 8; w = shelfW + 32; }
     else if (broad) { w = 1728; shelfW = 1696; }
     return { x: Math.round((1920 - w) / 2), y: 908 - m.th - 32, h: m.th + 32, w: w, shelf: shelfW, vis: vis, broad: broad, empty: n < 0, tw: m.tw, th: m.th, pitch: m.pitch };
   }
@@ -1506,7 +1522,7 @@
     var items = hs.items, n = items.length, empty = hs.mode !== 'arrange' && !n, g = dockGeom(empty ? -1 : n);
     var anchor = clamp(hs.i, 0, Math.max(0, n - 1)), off = empty ? 0 : dockOffset(n, anchor, g);
     var full = false, ns = n;
-    var tileFocus = hs.zone === 'apps' || hs.zone === 'tiles', tileSel = hs.zone === 'util' || hs.zone === 'act' || hs.zone === 'ctl';
+    var tileFocus = hs.zone === 'apps' || hs.zone === 'tiles', tileSel = hs.zone === 'act' || hs.zone === 'ctl';
     var focusItem = items[anchor], s, ax, label, width;
 
     dock.className = 'dock' + (empty ? ' is-empty' : '');
@@ -1608,7 +1624,7 @@
   function renderList(hs) {
     var items = hs.items, n = items.length, compact = hs.mode === 'arrange', pitch = compact ? PH_COMPACT_PITCH : PH_PITCH;
     var anchor = clamp(hs.i, 0, Math.max(0, n - 1)), first, off, width, slot, y, s, label, aw, plateState;
-    var rowFocus = hs.zone === 'apps' || hs.zone === 'tiles', remembered = hs.zone === 'util' || hs.zone === 'act' || hs.zone === 'ctl';
+    var rowFocus = hs.zone === 'apps' || hs.zone === 'tiles', remembered = hs.zone === 'act' || hs.zone === 'ctl';
     photoModeTransition(compact);
     if (compact) {
       first = clamp(scroll.photoArrange, anchor - 7, anchor - 1);
@@ -2232,11 +2248,21 @@
   document.addEventListener('keyup', function (ev) { delete heldKeys[ev.keyCode]; });
   window.addEventListener('blur', function () { heldKeys = {}; });
   window.addEventListener('focus', function () { wakeHome(); FrameDevice.cancelSource(); release(); refreshInputsOnReturn(); focusStage(); after(); updateClock(); });
+  /* Coming back from another app closes panels the usual way (Back) and focuses the
+     last app opened from CleanFrame: Home is almost always used to launch an app. */
+  function returnToApps() {
+    var guard = 12, t;
+    while (S.stack.length > 1 && guard--) { norm(); t = top(); V[t.id].key(t, 'back'); }
+    if (S.stack.length > 1) S.stack.length = 1;
+    S.stack[0].f.zone = 'apps';
+    if (S.c.lastApp && S.c.home.indexOf(S.c.lastApp) >= 0) setSel(S.c.lastApp);
+    norm(); render(); syncRotation();
+  }
   document.addEventListener('visibilitychange', function () {
     heldKeys = {};
     if (document.hidden) { wakeHome(); FrameDevice.cancelSource(); pauseRotation(); clearTimeout(clockTimer); }
     else {
-      release();
+      release(); returnToApps();
       if (S.c.bg === 'photo' && !S.pending && !S.previewBundle && (!committedBundle || S.bundleKey !== bundleKey(S.c))) setLook({}, { transient: true, startup: true });
       refreshInputsOnReturn(); after(); updateClock(); focusStage();
     }
