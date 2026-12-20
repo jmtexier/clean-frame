@@ -118,15 +118,16 @@
     } catch (err) { finish(failure(err)); }
   }
   function home(done) { launchApp('com.samsung.tv.csfs', done); }
-  /* A 2020 Frame on Tizen 5.5 and a 2025 Frame on Tizen 9.0 start com.samsung.tv.coba.setting
-     without showing it; org.tizen.menu opened their visible TV settings. Other versions keep the original target. */
+  /* A 2020 Frame on Tizen 5.5, a 2021 Frame on Tizen 6.0 and a 2025 Frame on Tizen 9.0 start
+     com.samsung.tv.coba.setting without showing it; org.tizen.menu opened their visible TV settings.
+     Other versions keep the original target. */
   function platformMajor() {
     try { return parseInt(window.tizen.systeminfo.getCapability('http://tizen.org/feature/platform.version'), 10) || 0; }
     catch (err) { return 0; }
   }
   function settingsTarget() {
     var major = platformMajor();
-    return major > 0 && (major < 6 || major >= 9) ? 'org.tizen.menu' : 'com.samsung.tv.coba.setting';
+    return major > 0 && (major < 7 || major >= 9) ? 'org.tizen.menu' : 'com.samsung.tv.coba.setting';
   }
   function settings(done) { launchApp(settingsTarget(), done); }
   function apps(done) {
