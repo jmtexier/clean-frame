@@ -169,9 +169,9 @@ test('unknown and invalid ports cannot be substituted and a newer request cancel
   h.sourceRequests[0].ok(video); assert.equal(h.changes.length, 0);
   h.sourceRequests[1].ok(video); assert.equal(h.changes[0].source.number, 2);
 });
-test('TV settings uses the visible menu only on platforms before Tizen 6', () => {
+test('TV settings uses the visible menu before Tizen 6 and from Tizen 9', () => {
   const cases = [['5.5', 'org.tizen.menu'], ['5.0', 'org.tizen.menu'], ['6.5', 'com.samsung.tv.coba.setting'],
-    ['9.0', 'com.samsung.tv.coba.setting'], ['', 'com.samsung.tv.coba.setting'],
+    ['8.0', 'com.samsung.tv.coba.setting'], ['9.0', 'org.tizen.menu'], ['', 'com.samsung.tv.coba.setting'],
     [new Error('Unsupported'), 'com.samsung.tv.coba.setting'], [undefined, 'com.samsung.tv.coba.setting']];
   for (const [version, target] of cases) {
     const h = harness({ platformVersion: version });
