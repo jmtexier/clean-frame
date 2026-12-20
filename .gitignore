@@ -1,4 +1,5 @@
 # Machine-specific tools, signing keys and device configuration
+/tmp/
 /.local/
 /dist/
 /node_modules/
