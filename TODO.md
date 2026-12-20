@@ -29,7 +29,7 @@ Guide: docs/agent-tv-setup-guide.md
 - [x] Committed 2026-12-20 (4 semantic commits + TODO/package-lock). Owner always pushes himself — never push.
 - [ ] Full mains restart test: does TV boot into CleanFrame?
 - [ ] 2nd Frame later: needs its own DUID added to a distributor cert (regenerate with both DUIDs, same author cert), own Developer Mode/IP; native Home helper must be re-checked for that model/firmware (do not reuse original.json).
-- [~] TV: turn off (VIS + ads done; voice pending) Viewing Information Services, Interest-Based Ads, Voice Recognition
+- [x] TV privacy: Viewing Information Services + Interest-Based Ads off. Voice: no built-in mic on LS03F (far-field N/A per spec sheet), no Voice Wake-up/Voice Recognition setting; only remote push-to-talk mic, consent never given — don't press the mic button; optionally block Samsung voice/Bixby domains in Pi-hole
 - [x] Stage 1: record model, firmware, TV IP, Mac IP (private record in .local/)
 - [x] Stage 2 (2025 path: Apps tab → very bottom → App Settings gear → 123 → 12345): Developer Mode (Apps → App Settings → 12345, Host PC IP = Mac IP)
 - [x] Stage 3: SDB connect (port 26101), capabilities, installed-app list
